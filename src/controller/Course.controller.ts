@@ -1,6 +1,9 @@
 import {CourseModel} from "../models/CourseModel";
 import {ResponseClient} from '../config/api'
 import { Request, Response } from 'express';
+import { TestModel } from "@src/models/TestModel";
+import { QuestionModel } from "@src/models/QuestionModel";
+import { AnswerModel } from "@src/models/AnswerModel";
 export class CourseController{
     static async getCourses(req: Request, res: Response){
         // Logic to get all courses
@@ -18,27 +21,44 @@ export class CourseController{
         res.send(`Course details for ID: ${courseId}`);
     }
     static async  createCourse(req: Request, res: Response){
-        console.log("Creating course with data:", req.body);
         const courseData = req.body;
         const newCourse = await CourseModel.create(courseData); 
-        console.log((ResponseClient.create(201, "Course created successfully", newCourse)))
         res.status(201).json(ResponseClient.create(201, "Course created successfully", newCourse));
     }
 
     static async updateCourse(req: Request, res: Response){
-        console.log("Updating course with data:", req.body);
         const courseId = req.params.id;
         const courseData = req.body;
         // Logic to update a course by ID
         const updateCourse = await CourseModel.update( courseData);
-        console.log("course updated", updateCourse)
         res.json(ResponseClient.create(200, "Course updated successfully", updateCourse));
     }
-    static async deleteCourse(req: Request, res: Response){
-        const courseId = req.params.id;
-        // Logic to delete a course by ID
-        const deleteCourse = await CourseModel.delete(parseInt(courseId));
+    static async deleteCourse(req: Request, res: Response) {
+        const courseId: number = Number(req.params.id);
+        const tests = await TestModel.findByCourseId(courseId);
+        if (tests.length === 0) {
+            console.log("Course không có test nào");
+        }
+
+        for (const test of tests) {
+            console.log("Test:", test);
+            const questions = await QuestionModel.getQuestionByTestId(test.id);
+            if (questions.length === 0) {
+                console.log(`Test ${test.id} không có câu hỏi nào`);
+            }
+            for (const q of questions) {
+                const answers = await AnswerModel.findByQuestionId(q.id);
+                if (answers.length === 0) {
+                    console.log(`Question ${q.id} không có answer nào`);
+                }
+                for (const a of answers) {
+                    await AnswerModel.delete(a.id);
+                }
+                await QuestionModel.delete(q.id);
+            }
+            await TestModel.delete(test.id);
+        }
+        await CourseModel.delete(courseId);
         res.send(`Course with ID: ${courseId} deleted successfully`);
     }
-
 }

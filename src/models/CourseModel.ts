@@ -48,8 +48,8 @@ export class CourseModel extends BaseModel {
       "INSERT INTO courses (title, description, instructor_id) VALUES (?, ?, ?)",
       [course.title, course.description, course.instructor_id]
     );
-    const newCourseId: number = (result as ResultSetHeader).insertId;
-    const newCourse = await this.findById(newCourseId);
+    const newId: number = (result as unknown as import("mysql2").ResultSetHeader).insertId;
+    const newCourse = await this.findById(newId);
     console.log("New course created:", newCourse);
     return newCourse ;
   }

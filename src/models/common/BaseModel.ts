@@ -1,36 +1,27 @@
+import { RowDataPacket } from "mysql2";
 import { pool } from "../../database/mysql-conection";
 
 export abstract class BaseModel {
   protected static tableName: string;
-  protected static async query(sql: string, params: any[] = []) {
-    
-    const sanitizedParams = params.map((param, index) => {      
-      if (param === undefined) {
-        return null;
-      }
-      
-      if (param === null) {
-        return null;
-      }
-      
+  protected static async query<T = any>(sql: string, params: any[] = []): Promise<T[]> {
+    const sanitizedParams = params.map((param) => {      
+      if (param === undefined || param === null) return null;
       if (typeof param === 'string') {
         const trimmed = param.trim();
-        if (trimmed === '') {
-          return null;
-        }
-        return trimmed;
+        return trimmed === '' ? null : trimmed;
       }
       return param;
     });
 
     try {
-      const [rows] = await pool.execute(sql, sanitizedParams);
-      return rows;
+      const [rows] = await pool.execute<RowDataPacket[]>(sql, sanitizedParams);
+      return rows as T[];
     } catch (error) {
       console.error('Database Query Error:', error);
       throw error;
     }
   }
+
 
   protected static async findOne(where: string, params: any[]) {
     const [rows] = await pool.execute(
